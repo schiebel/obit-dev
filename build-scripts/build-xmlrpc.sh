@@ -84,6 +84,21 @@ if [ -f "$CURL_TRANSPORT" ] && grep -q "CURLOPT_SSLENGINE_DEFAULT" "$CURL_TRANSP
     sed -i.bak2 '/CURLOPT_SSLENGINE_DEFAULT/d' "$CURL_TRANSPORT"
 fi
 
+# ---- patch 5: pass integer curl options as long (Apple arm64 ABI) -----------
+# curl_easy_setopt() is variadic and integer options MUST be passed as 'long'.
+# xmlrpc-c 1.06 passes plain ints (e.g. CURLOPT_HEADER, 0). On x86-64 the
+# value travels in a register and happens to work, but the Apple arm64 ABI
+# passes variadic args on the stack in 8-byte slots, so the upper 32 bits are
+# garbage. CURLOPT_HEADER then reads as non-zero, curl hands the HTTP headers
+# to xmlrpc-c as part of the response body, and every call fails with
+# "XML-RPC Fault: not well-formed (-503)" -> ObitTalk "Display unavailable".
+if [ -f "$CURL_TRANSPORT" ] && ! grep -q "CURLOPT_HEADER, (long)" "$CURL_TRANSPORT"; then
+    echo "[build-xmlrpc] Casting integer curl_easy_setopt() arguments to long"
+    perl -0pi -e 's/(curl_easy_setopt\(\s*[^,;]+,\s*CURLOPT_(?:POST|HEADER|NOPROGRESS|SSL_VERIFYPEER|SSL_VERIFYHOST|SSLVERSION)\s*,\s*)([^;]*?)\);/$1(long)($2));/g' "$CURL_TRANSPORT"
+    n=$(grep -c "CURLOPT_[A-Z_]*, *(long)\|^ *(long)(curlSetupP" "$CURL_TRANSPORT" || true)
+    echo "[build-xmlrpc]   $n setopt calls patched (expect 6)"
+fi
+
 # ---- platform RPATH flag ----------------------------------------------------
 case "$(uname -s)" in
     Darwin|Linux)

@@ -27,6 +27,10 @@ fi
 
 cd "$COMP_DIR"
 
+# ---- fix File > Open AIPS dialog (segfault on reopen, placeholder text) -----
+# See build-scripts/patch-obitview-aipsbox.py for details; idempotent.
+python "$BASE/build-scripts/patch-obitview-aipsbox.py" "$COMP_DIR"
+
 if [ ! -f configure ] || [ configure.in -nt configure ] 2>/dev/null; then
     echo "[build-obitview] Running autoreconf"
     autoreconf -fiv || true
