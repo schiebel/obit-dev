@@ -23,6 +23,7 @@ SWIG_URL="https://downloads.sourceforge.net/swig/${SWIG_TARBALL}"
 SWIG_MD5="82133dfa7bba75ff9ad98a7046be687c"
 
 BASE="$(pwd)"
+source "$(dirname "$0")/toolchain.sh"     # consistent CC/CXX/SDK (macOS: xcrun)
 BUILD_DIR="$BASE/tmp/swig-build"
 INSTALL_PREFIX="$BASE/tmp/swig-install"
 TARBALL_CACHE="$BASE/tmp/${SWIG_TARBALL}"
@@ -103,6 +104,7 @@ echo "  arch:         $(uname -m)"
     --without-alllang \
     --with-python="${CONDA_PREFIX}/bin/python" \
     --with-pcre-prefix="${CONDA_PREFIX}" \
+    CC="$CC" CXX="$CXX" \
     CPPFLAGS="-I${CONDA_PREFIX}/include" \
     LDFLAGS="-L${CONDA_PREFIX}/lib ${RPATH_FLAG}" \
     CFLAGS="-I${CONDA_PREFIX}/include ${EXTRA_CFLAGS}" \

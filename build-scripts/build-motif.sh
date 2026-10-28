@@ -10,6 +10,7 @@
 #   --with-motif=$BASE/tmp/motif-install
 
 set -euo pipefail
+source "$(dirname "$0")/toolchain.sh"     # consistent CC/SDK (macOS: xcrun)
 
 MOTIF_VERSION="2.3.8"
 MOTIF_TARBALL="motif-${MOTIF_VERSION}.tar.gz"
@@ -149,9 +150,9 @@ cd "$BUILD_DIR"
 
 # Create a CC wrapper to inject -std=gnu11 into every compilation.
 # Motif's Makefiles hardcode CFLAGS and ignore what configure receives.
-cat > "$BUILD_DIR/cc-wrapper" <<'WRAPPER'
+cat > "$BUILD_DIR/cc-wrapper" <<WRAPPER
 #!/bin/sh
-exec gcc -std=gnu11 "$@"
+exec "$CC" -std=gnu11 "\$@"
 WRAPPER
 chmod +x "$BUILD_DIR/cc-wrapper"
 

@@ -103,7 +103,7 @@ if true; then
     # libObit.a unconditionally references PLplot symbols (ObitPlot.c),
     # so we must link -lplplot even when built --without-plplot.
     cd "$TMPDIR_OBJ"
-    gcc -shared -o "$OBIT_LIB/libObit.so" obit/*.o xr*/*.o \
+    "$CC" -shared -o "$OBIT_LIB/libObit.so" obit/*.o xr*/*.o \
         -L"${CONDA_PREFIX}/lib" \
         -lplplot \
         ${RPATH_FLAG} \

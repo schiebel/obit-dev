@@ -16,11 +16,8 @@ export OBIT="$OBIT_HOME"
 export OBITINSTALL="$SRC_OBIT"            # mirrors the original script convention
 
 # ---- compiler helpers -------------------------------------------------------
-# Use whatever compiler the active conda environment exposes.
-# On Linux, conda activates gcc_linux-64 which sets CC/CXX automatically.
-# On macOS, clang is the default; we honour whatever is already in $CC/$CXX.
-export CC="${CC:-gcc}"
-export CXX="${CXX:-g++}"
+# One consistent compiler/linker/SDK for every component (see toolchain.sh).
+source "$(dirname "${BASH_SOURCE[0]}")/toolchain.sh"
 
 # ---- library search paths via conda -----------------------------------------
 export PKG_CONFIG_PATH="${XMLRPC_PREFIX}/lib/pkgconfig:${CONDA_PREFIX}/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"

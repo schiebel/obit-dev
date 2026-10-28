@@ -9,6 +9,7 @@
 set -euo pipefail
 
 BASE="$(pwd)"
+source "$(dirname "$0")/toolchain.sh"     # consistent CC/SDK (macOS: xcrun)
 SRC_OBIT="$BASE/src/Obit"
 TARBALLS_DIR="$SRC_OBIT/other/tarballs"
 
@@ -115,9 +116,9 @@ NPROC="${NPROC:-$(nproc 2>/dev/null || sysctl -n hw.logicalcpu 2>/dev/null || ec
 echo "[build-xmlrpc] Configuring xmlrpc-c with prefix=$INSTALL_PREFIX"
 # xmlrpc-c's Makefiles hardcode their own CFLAGS and ignore what configure
 # receives. The only reliable way to inject -std=c11 is via a CC wrapper.
-cat > "$XMLRPC_BUILD/cc-wrapper" <<'WRAPPER'
+cat > "$XMLRPC_BUILD/cc-wrapper" <<WRAPPER
 #!/bin/sh
-exec gcc -std=c11 -fPIC "$@"
+exec "$CC" -std=c11 -fPIC "\$@"
 WRAPPER
 chmod +x "$XMLRPC_BUILD/cc-wrapper"
 
