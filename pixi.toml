@@ -185,5 +185,10 @@ cmd = "bash build-scripts/write-setup.sh"
 description = "Write setup.sh / setup.csh for runtime env"
 
 [tasks.test]
-cmd = "python -m pytest tests/"
-description = "Run tests"
+cmd = "bash -c 'source ./setup.sh >/dev/null && python test/run_tests.py'"
+description = "Smoke-test the build: bindings, tasks, AIPS I/O, XML-RPC client, WVR, ObitTalk/ObitView"
+
+[tasks.test-viewer]
+cmd = "bash -c 'source ./setup.sh >/dev/null && python test/run_tests.py --viewer'"
+description = "As 'test', plus start ObitView and display an image (needs a display)"
+
