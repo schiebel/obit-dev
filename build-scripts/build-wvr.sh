@@ -103,6 +103,30 @@ for f in config.guess config.sub; do
 done
 # std::isnan<double> is no longer a function template in modern libstdc++/libc++.
 sed -i.bak 's/std::isnan<double>/[](double v){ return std::isnan(v); }/g' src/apps/dtdlcoeffs.cpp
+# libc++ (macOS) compares const elements in std::min_element, so the member
+# operator< must be const (libstdc++ happens not to need it).
+sed -i.bak 's/bool operator< (  const RadioIter \& other )$/bool operator< (  const RadioIter \& other ) const/' src/radiometer_utils.cpp
+grep -q 'const RadioIter & other ) const' src/radiometer_utils.cpp || {
+    echo "[build-wvr] ERROR: could not patch RadioIter::operator< in src/radiometer_utils.cpp"; exit 1; }
+# model_water.cpp gives WaterModel<...>::n_bump/tau_bump explicit
+# specializations *after* the header's inline code has instantiated them;
+# clang rejects that.  All four values are 0.001, so replace them with one
+# generic definition in the header (identical behaviour, valid everywhere).
+python - <<'PYFIX'
+import re
+cpp, hpp = "src/model_water.cpp", "src/model_water.hpp"
+c = open(cpp).read()
+c2 = re.sub(r"\n\s*template<> const double WaterModel<\w+>::(n_bump|tau_bump)=0\.001;", "", c)
+assert c2 != c, "model_water.cpp: specializations not found"
+open(cpp, "w").write(c2)
+h = open(hpp).read()
+if "obit-dev: generic bump" not in h:
+    i = h.rindex("\n}")            # closing brace of namespace LibAIR
+    h = (h[:i] + "\n  // obit-dev: generic bump definitions (were explicit specializations)\n"
+         "  template<class AM> const double WaterModel<AM>::n_bump=0.001;\n"
+         "  template<class AM> const double WaterModel<AM>::tau_bump=0.001;\n" + h[i:])
+    open(hpp, "w").write(h)
+PYFIX
 ./configure "${COMMON_ARGS[@]}" \
     --with-boost-program-options=no \
     --with-boost-unit-test-framework=no
