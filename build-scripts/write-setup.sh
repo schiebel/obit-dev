@@ -41,11 +41,11 @@ export PATH
 # Runtime library paths
 case "\$(uname -s)" in
     Darwin)
-        DYLD_LIBRARY_PATH="$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB\${DYLD_LIBRARY_PATH:+:\$DYLD_LIBRARY_PATH}"
+        DYLD_LIBRARY_PATH="$OBIT_HOME/lib:$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB\${DYLD_LIBRARY_PATH:+:\$DYLD_LIBRARY_PATH}"
         export DYLD_LIBRARY_PATH
         ;;
     Linux)
-        LD_LIBRARY_PATH="$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+        LD_LIBRARY_PATH="$OBIT_HOME/lib:$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
         export LD_LIBRARY_PATH
         ;;
 esac
@@ -80,15 +80,15 @@ endif
 # Runtime library paths
 if ( "\`uname -s\`" == "Darwin" ) then
     if ( \$?DYLD_LIBRARY_PATH ) then
-        setenv DYLD_LIBRARY_PATH "$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB:\$DYLD_LIBRARY_PATH"
+        setenv DYLD_LIBRARY_PATH "$OBIT_HOME/lib:$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB:\$DYLD_LIBRARY_PATH"
     else
-        setenv DYLD_LIBRARY_PATH "$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB"
+        setenv DYLD_LIBRARY_PATH "$OBIT_HOME/lib:$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB"
     endif
 else
     if ( \$?LD_LIBRARY_PATH ) then
-        setenv LD_LIBRARY_PATH "$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB:\$LD_LIBRARY_PATH"
+        setenv LD_LIBRARY_PATH "$OBIT_HOME/lib:$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB:\$LD_LIBRARY_PATH"
     else
-        setenv LD_LIBRARY_PATH "$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB"
+        setenv LD_LIBRARY_PATH "$OBIT_HOME/lib:$PIXI_CONDA_PREFIX/lib:$XMLRPC_LIB"
     endif
 endif
 

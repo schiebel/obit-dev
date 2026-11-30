@@ -130,9 +130,14 @@ depends-on = ["clone-repo"]
 description = "Download and build OpenMotif 2.3.8 against conda X11 libs"
 
 # -- Configure + build each Obit component -----------------------------------
+[tasks.build-wvr]
+cmd = "bash build-scripts/build-wvr.sh"
+depends-on = ["clone-repo"]
+description = "Build ALMA WVR libraries (bnmin1 + libair) for the WVRCal task"
+
 [tasks.build-obit]
 cmd = "bash build-scripts/build-obit.sh"
-depends-on = ["clone-repo", "build-swig", "build-xmlrpc"]
+depends-on = ["clone-repo", "build-swig", "build-xmlrpc", "build-wvr"]
 description = "Build core Obit C library and tasks"
 
 [tasks.build-obitview]
@@ -151,7 +156,7 @@ depends-on = ["build-obitview", "build-obittalk"]
 description = "Full build: clone + all components"
 
 [tasks.build-core]
-depends-on = ["clone-repo", "build-swig", "build-xmlrpc", "build-obit"]
+depends-on = ["clone-repo", "build-swig", "build-xmlrpc", "build-wvr", "build-obit"]
 description = "Minimal build: Obit C core only (no GUI, no Python)"
 
 [tasks.clean]
@@ -164,7 +169,9 @@ cmd = """
            tmp/motif-build \
            tmp/motif-install \
            tmp/swig-build \
-           tmp/swig-install
+           tmp/swig-install \
+           tmp/wvr-build \
+           tmp/wvr-install
 """
 description = "Remove build artefacts (keeps downloaded tarballs)"
 

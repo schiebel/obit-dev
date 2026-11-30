@@ -10,6 +10,7 @@ BASE="$(pwd)"
 SRC_OBIT="$BASE/src/Obit"
 OBIT_HOME="$SRC_OBIT/ObitSystem/Obit"      # $OBIT env var expected by configure
 XMLRPC_PREFIX="$BASE/tmp/xmlrpc-install"
+WVR_PREFIX="$BASE/tmp/wvr-install"          # ALMA WVR libs (build-wvr.sh)
 INSTALL_DIR="$BASE/install"                # where built artefacts land
 
 export OBIT="$OBIT_HOME"
@@ -44,10 +45,10 @@ export CFLAGS="${CFLAGS:+$CFLAGS }-Wno-deprecated-declarations -Wno-error"
 # ---- LD_LIBRARY_PATH / DYLD_LIBRARY_PATH ------------------------------------
 case "$(uname -s)" in
     Darwin)
-        export DYLD_LIBRARY_PATH="${CONDA_PREFIX}/lib:${XMLRPC_PREFIX}/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+        export DYLD_LIBRARY_PATH="${OBIT_HOME}/lib:${CONDA_PREFIX}/lib:${XMLRPC_PREFIX}/lib:${WVR_PREFIX}/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
         ;;
     Linux)
-        export LD_LIBRARY_PATH="${CONDA_PREFIX}/lib:${XMLRPC_PREFIX}/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        export LD_LIBRARY_PATH="${OBIT_HOME}/lib:${CONDA_PREFIX}/lib:${XMLRPC_PREFIX}/lib:${WVR_PREFIX}/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
         ;;
 esac
 

@@ -115,10 +115,12 @@ NPROC="${NPROC:-$(nproc 2>/dev/null || sysctl -n hw.logicalcpu 2>/dev/null || ec
 # ---- configure --------------------------------------------------------------
 echo "[build-xmlrpc] Configuring xmlrpc-c with prefix=$INSTALL_PREFIX"
 # xmlrpc-c's Makefiles hardcode their own CFLAGS and ignore what configure
-# receives. The only reliable way to inject -std=c11 is via a CC wrapper.
+# receives. The only reliable way to inject -std=gnu11 is via a CC wrapper.
+# gnu11 (not c11): pre-C23 so true/false are not keywords, yet still declares
+# POSIX functions such as strdup (GCC 14+ makes implicit declarations errors).
 cat > "$XMLRPC_BUILD/cc-wrapper" <<WRAPPER
 #!/bin/sh
-exec "$CC" -std=c11 -fPIC "\$@"
+exec "$CC" -std=gnu11 -fPIC "\$@"
 WRAPPER
 chmod +x "$XMLRPC_BUILD/cc-wrapper"
 
@@ -131,7 +133,7 @@ chmod +x "$XMLRPC_BUILD/cc-wrapper"
     CC="$XMLRPC_BUILD/cc-wrapper" \
     CPPFLAGS="-I$CONDA_PREFIX/include" \
     LDFLAGS="-L$CONDA_PREFIX/lib $RPATH_FLAG" \
-    CFLAGS="-std=c11 -Wno-implicit-function-declaration -Wno-error" \
+    CFLAGS="-std=gnu11 -Wno-implicit-function-declaration -Wno-error" \
     PKG_CONFIG_PATH="$CONDA_PREFIX/lib/pkgconfig"
 
 # ---- build only what Obit needs ---------------------------------------------
