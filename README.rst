@@ -1,29 +1,39 @@
 Obit Pixi Build
 ===============
 
-A `pixi <https://prefix.dev/docs/pixi/>`_ build environment for
+A `pixi <https://pixi.sh/>`_ build environment for
 `Obit astronomy software <https://github.com/bill-cotton/Obit>`_ (Bill Cotton, NRAO).
 
-Supports **Linux x86-64**, **macOS Intel (x86-64)**, and **macOS Apple Silicon (arm64)**.
+It builds Obit, its ~100 tasks (including ``WVRCal`` with the ALMA WVR
+library), the ObitTalk Python interface and the ObitView image display into
+this directory, without installing anything system-wide.
+
+Supports **Linux x86-64**, **macOS Intel (x86-64)** and **macOS Apple Silicon (arm64)**.
+
+.. contents::
+   :local:
+   :depth: 1
 
 ----
 
 Prerequisites
 -------------
 
-On a clean macOS system, you need three things before running any build tasks:
+**1. Apple developer tools** *(macOS only)*
 
-**1. Xcode Command Line Tools**
-
-Required by the conda-forge compiler toolchain::
+The Command Line Tools are enough; full Xcode.app is not needed::
 
     xcode-select --install
 
+If both Xcode.app and the Command Line Tools are installed, make sure the
+selected one is the one you mean to use (see `Troubleshooting`_)::
+
+    xcode-select -p
+
 **2. XQuartz** *(macOS only)*
 
-Required for the OpenMotif build. Download and install from
-https://www.xquartz.org/ then **log out and back in** before proceeding.
-Without this step the OpenMotif build will fail with missing X11 headers.
+Needed to build OpenMotif (for ObitView) and to display ObitView. Install it
+from https://www.xquartz.org/, then **log out and back in**.
 
 **3. Pixi**
 
@@ -31,352 +41,317 @@ Without this step the OpenMotif build will fail with missing X11 headers.
 
     curl -fsSL https://pixi.sh/install.sh | bash
 
-Restart your shell afterwards so ``pixi`` is on your ``PATH``.
+Restart your shell so ``pixi`` is on your ``PATH``, then check with
+``pixi --version``.
 
-Everything else — gcc, Python, CFITSIO, FFTW, GSL, GLib, curl, zlib,
-PLplot, X11 runtime libraries, SWIG, xmlrpc-c, and OpenMotif — is either
-pulled automatically from conda-forge by ``pixi install`` or built from
-source by the build scripts.
-
-You do **not** need Homebrew, MacPorts, full Xcode.app, AIPS, or LaTeX.
-
-----
-
-
-
-Pixi is a fast, cross-platform package manager built on top of conda-forge.
-If you do not already have it installed, run::
-
-    curl -fsSL https://pixi.sh/install.sh | bash
-
-Then restart your shell (or ``source ~/.bashrc`` / ``source ~/.zshrc``) so that
-the ``pixi`` command is on your ``PATH``. Verify the installation::
-
-    pixi --version
-
-.. note::
-
-   **macOS:** On Apple Silicon and Intel Macs, XQuartz must be installed
-   for the OpenMotif build. It provides complete X11 development headers that
-   conda-forge's xorg packages omit. Download from https://www.xquartz.org/
-   and log out/in once after installing before running any build tasks.
+Everything else (Python, CFITSIO, FFTW, GSL, GLib, curl, zlib, PLplot,
+Boost headers, X11 runtime libraries) comes from conda-forge, and SWIG,
+xmlrpc-c, OpenMotif and the ALMA WVR libraries are built from source by the
+build scripts. You do **not** need Homebrew, MacPorts, AIPS or LaTeX.
 
 ----
 
-Quick start — full build
-------------------------
+Quick start
+-----------
+
+Start from a fresh clone. Obit's own source is not part of this repository;
+the first build step clones it from GitHub into ``src/Obit/``.
 
 ::
 
-    # 1. Install all conda-forge dependencies into the pixi environment
-    pixi install
+    git clone https://github.com/schiebel/obit-dev
+    cd obit-dev
 
-    # 2. Full build: clone → xmlrpc-c → SWIG → Obit → ObitView → ObitTalk
-    pixi run build-all
+    pixi run -e osx-arm build-all       # Apple Silicon
+    pixi run -e osx-arm write-setup
+    pixi run -e osx-arm test
 
-    # 3. Write runtime environment files
-    pixi run write-setup
+Use ``-e osx-intel`` on an Intel Mac and ``-e linux-dev`` on Linux.
 
-    # 4. Activate runtime environment in your shell
+A first build takes 10-30 minutes depending on the machine. Then, in each
+new shell::
+
     source setup.sh        # bash / zsh
-    # — or —
     source setup.csh       # csh / tcsh
+
+and run ``ObitTalk``, ``ObitTalk3``, ``ObitView``, or Python with
+``import Obit``.
 
 .. note::
 
-   tcsh/csh users: after sourcing ``setup.csh``, run Python and Obit tools
-   directly from the shell. The ``pixi run bash -c "..."`` pattern shown in
-   some examples uses bash quoting that is incompatible with tcsh. Use
-   ``source setup.csh`` instead of ``pixi run`` for day-to-day usage.
-
-``build-all`` runs the complete dependency chain automatically.
-A first run on a clean machine takes 10–30 minutes depending on CPU count.
+   csh/tcsh users: the ``pixi run bash -c "..."`` style used in some
+   examples relies on bash quoting. Use ``source setup.csh`` and run the
+   tools directly instead.
 
 ----
 
-Building individual components
--------------------------------
+Build tasks
+-----------
 
-Each task declares its dependencies in ``pixi.toml``. When you run an
-individual task, pixi automatically runs any upstream tasks that have not
-yet completed.
+Each task declares its dependencies in ``pixi.toml``, and pixi runs any
+upstream tasks first. For example, ``pixi run build-obitview`` also runs
+``clone-repo``, ``build-swig``, ``build-xmlrpc``, ``build-wvr``,
+``build-obit`` and ``build-motif``.
 
 .. list-table::
    :header-rows: 1
-   :widths: 30 35 35
+   :widths: 24 30 46
 
    * - Command
      - Also runs
-     - What it builds
-   * - ``pixi run clone-repo``
-     - —
-     - Clones ``github.com/bill-cotton/Obit`` into ``src/Obit/``
-   * - ``pixi run build-swig``
-     - ``clone-repo``
-     - SWIG 3.0.12 from source
-   * - ``pixi run build-xmlrpc``
-     - ``clone-repo``
-     - bundled xmlrpc-c into ``tmp/xmlrpc-install/``
-   * - ``pixi run build-motif``
-     - ``clone-repo``
-     - OpenMotif 2.3.8 into ``tmp/motif-install/``
-   * - ``pixi run build-obit``
-     - ``clone-repo``, ``build-swig``, ``build-xmlrpc``
-     - Obit C library + Python SWIG bindings
-   * - ``pixi run build-obitview``
-     - ``build-obit``, ``build-motif``
-     - ObitView image display GUI
-   * - ``pixi run build-obittalk``
-     - ``build-obit``
-     - ObitTalk Python interface
-   * - ``pixi run build-all``
-     - everything above
-     - Runs the full chain
-   * - ``pixi run build-core``
-     - ``clone-repo``, ``build-swig``, ``build-xmlrpc``, ``build-obit``
-     - Obit C library only — no GUI, no ObitTalk
-
-So for example, ``pixi run build-obitview`` will automatically ensure
-``clone-repo``, ``build-swig``, ``build-xmlrpc``, ``build-obit``, and
-``build-motif`` have all run first.
-
-----
-
-Inspecting dependency versions
--------------------------------
-
-To see which version of a conda-forge package is installed in the build
-environment, use ``pixi list``::
-
-    # Show all installed packages and their versions
-    pixi list
-
-    # Filter to specific packages
-    pixi list | grep python
-    pixi list | grep -E "cfitsio|fftw|gsl|glib|libcurl|gcc"
-
-To inspect non-conda components built from source::
-
-    # SWIG version
-    tmp/swig-install/bin/swig -version 2>&1 | head -2
-
-    # xmlrpc-c version (from the build script)
-    grep "XMLRPC_VERSION=" build-scripts/build-xmlrpc.sh
-
-    # OpenMotif version
-    grep "MOTIF_VERSION=" build-scripts/build-motif.sh
-
-    # Obit revision
-    cat src/Obit/ObitSystem/Obit/src/ObitVersion.c
-
-----
-
-What happens under the hood
-----------------------------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 20 35 45
-
-   * - Task
-     - Script
      - What it does
    * - ``clone-repo``
-     - ``build-scripts/clone-repo.sh``
-     - ``git clone`` Obit into ``src/Obit/``
+     - —
+     - Clones (or updates) ``github.com/bill-cotton/Obit`` into ``src/Obit/``
    * - ``build-swig``
-     - ``build-scripts/build-swig.sh``
-     - Builds SWIG 3.0.12 from source on all platforms for consistent
-       Python binding generation
+     - ``clone-repo``
+     - SWIG 3.0.12 from source into ``tmp/swig-install/``
    * - ``build-xmlrpc``
-     - ``build-scripts/build-xmlrpc.sh``
-     - Builds the bundled xmlrpc-c from ``src/Obit/other/`` into
-       ``tmp/xmlrpc-install/``. Built with ``-fPIC`` so its objects can
-       be merged into ``libObit.so``.
+     - ``clone-repo``
+     - Obit's bundled xmlrpc-c into ``tmp/xmlrpc-install/``
+   * - ``build-wvr``
+     - ``clone-repo``
+     - ALMA WVR libraries (bnmin1 + libair) from Obit's bundled tarballs
+       into ``tmp/wvr-install/``, for ``WVRCal``
    * - ``build-motif``
-     - ``build-scripts/build-motif.sh``
-     - Downloads OpenMotif 2.3.8 and builds it against conda X11 libs
-       into ``tmp/motif-install/``. On macOS, XQuartz provides complete
-       build-time headers.
+     - ``clone-repo``
+     - OpenMotif 2.3.8 into ``tmp/motif-install/``
    * - ``build-obit``
-     - ``build-scripts/build-obit.sh``
-     - ``./configure`` + ``make`` in ``ObitSystem/Obit/``. Builds the C
-       library, tasks, and Python SWIG bindings. Also creates
-       ``libObit.so`` by merging Obit and xmlrpc-c static archives,
-       which is required for ``import _Obit`` in Python.
+     - ``clone-repo``, ``build-swig``, ``build-xmlrpc``, ``build-wvr``
+     - Obit C library, Python bindings and all task executables
    * - ``build-obitview``
-     - ``build-scripts/build-obitview.sh``
-     - ``./configure`` + ``make`` in ``ObitSystem/ObitView/``. Links
-       against from-source Motif and the Obit library.
+     - ``build-obit``, ``build-motif``
+     - ObitView image display
    * - ``build-obittalk``
-     - ``build-scripts/build-obittalk.sh``
-     - ``./configure`` + ``make install`` in ``ObitSystem/ObitTalk/``.
-       Installs Python modules under
-       ``src/Obit/opt/share/obittalk/python/``.
+     - ``build-obit``
+     - ObitTalk / ObitTalk3 Python interface
+   * - ``build-all``
+     - everything above
+     - The full build
+   * - ``build-core``
+     - ``clone-repo``, ``build-swig``, ``build-xmlrpc``, ``build-wvr``, ``build-obit``
+     - Obit library and tasks only: no ObitView, no ObitTalk
    * - ``write-setup``
-     - ``build-scripts/write-setup.sh``
-     - Writes ``setup.sh`` and ``setup.csh`` with ``OBIT``,
-       ``PYTHONPATH``, ``PATH``, and library-path variables.
-
-----
-
-Dependency strategy
---------------------
-
-The original ``InstallObit.sh`` builds all third-party libraries from
-source tarballs bundled in ``other/``. This pixi setup replaces those
-with conda-forge packages wherever possible:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 15 35 50
-
-   * - Library
-     - Source
-     - Notes
-   * - CFITSIO
-     - conda-forge ``cfitsio``
-     -
-   * - FFTW
-     - conda-forge ``fftw``
-     - version 3
-   * - GSL
-     - conda-forge ``gsl``
-     -
-   * - GLIB
-     - conda-forge ``glib``
-     -
-   * - CURL
-     - conda-forge ``libcurl``
-     -
-   * - ZLIB
-     - conda-forge ``zlib``
-     -
-   * - BOOST
-     - conda-forge ``boost-cpp``
-     - headers only, for WVR
-   * - PYTHON
-     - conda-forge ``python``
-     - 3.8–3.11 (SWIG ABI constraint)
-   * - MOTIF
-     - built from source (OpenMotif 2.3.8)
-     - not on conda-forge for macOS
-   * - XMLRPC-C
-     - built from bundled source
-     - not on conda-forge
-   * - SWIG
-     - built from source (3.0.12)
-     - Obit's Python bindings require SWIG 3.x
-
-----
-
-Platform notes
---------------
-
-macOS (Apple Silicon and Intel)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-- **XQuartz is required** for the OpenMotif build. It provides complete
-  X11 headers (``Xlib.h``, ``Xosdefs.h``, etc.) that conda-forge's xorg
-  packages omit. Runtime linking uses conda's X11 libraries.
-- The build uses CC wrapper scripts to inject ``-std=gnu11`` for Motif and
-  ``-std=gnu89`` for Obit, since both codebases predate modern C standards
-  and use identifiers (e.g. ``bool`` as a variable name, empty ``()``
-  function pointer declarations) that conflict with C99 and later.
-
-Linux
-~~~~~
-
-- OpenMotif is built from source for consistency with macOS, against
-  conda-managed X11 libraries. XQuartz is not required.
-- All objects are compiled with ``-fPIC`` to support ``libObit.so``.
-
-----
-
-AIPS
-----
-
-Obit can read/write AIPS data directly, but **AIPS does not need to be
-installed** to build or run Obit. Obit's native data format is FITS.
-AIPS interoperability can be added later by setting the ``DA00`` and
-``AIPSDIR`` environment variables after AIPS is installed separately.
+     - —
+     - Writes ``setup.sh`` / ``setup.csh`` (``OBIT``, ``PYTHONPATH``,
+       ``PATH`` and library paths)
+   * - ``test``
+     - —
+     - Smoke tests of the finished build (see `Testing the build`_)
+   * - ``test-viewer``
+     - —
+     - ``test`` plus a live ObitView display test (needs a display)
+   * - ``clean``
+     - —
+     - Removes build artefacts; keeps the cloned source and downloads
+   * - ``clean-all``
+     - —
+     - Removes ``src/`` and ``tmp/`` entirely
 
 ----
 
 Testing the build
 -----------------
 
-After a successful ``build-all`` and ``write-setup``, run these quick
-checks to verify the installation.
-
-**1. Verify the Python bindings load**
-
 ::
 
-    source setup.sh     # or setup.csh for tcsh/csh
-    python -c "import _Obit; print('_Obit OK')"
+    pixi run -e osx-arm test           # about 10 seconds
+    pixi run -e osx-arm test-viewer    # also opens ObitView briefly
 
-Expected output::
+The tests need no AIPS installation, network access or data of your own,
+and they work in a temporary directory. Each line covers a piece of the
+build that has broken in the past:
 
-    _Obit OK
+.. list-table::
+   :header-rows: 1
+   :widths: 16 84
 
-``setup.sh`` adds the pixi-managed Python to your ``PATH``, which is the
-interpreter ``_Obit.so`` was compiled against. If you see
-``command not found`` for ``python``, make sure you have sourced
-``setup.sh`` first. If you see ``ImportError: symbol not found``, re-run
-``pixi run write-setup`` and source again.
+   * - Check
+     - What it verifies
+   * - ``python``
+     - The Obit Python bindings import (``libObit`` is found at run time)
+   * - ``tasks``
+     - Every ``tasks/*.c`` has an executable in ``$OBIT/bin``; missing ones are named
+   * - ``task-run``
+     - A task (SubImage) runs through ObitTalk's ``ObitTask.go()`` and writes output
+   * - ``aips-io``
+     - An image is copied from FITS to a temporary AIPS disk and read back
+   * - ``rpc-client``
+     - Obit's XML-RPC client can talk to a stand-in ObitView
+       (guards against the "Display unavailable" problem)
+   * - ``wvr``
+     - The ALMA WVR library returns sensible phase-correction coefficients
+   * - ``wvrcal``
+     - ``WVRCal`` is linked against the WVR library and its libraries resolve
+   * - ``obittalk``
+     - ``ObitTalk`` and ``ObitTalk3`` start and exit cleanly
+   * - ``obitview``
+     - ObitView exists and its shared libraries resolve
+   * - ``viewer``
+     - (``test-viewer`` only) ObitView starts and displays an image over XML-RPC
 
-**2. Verify the Obit Python interface**
+A successful ``test-viewer`` run ends with ``10 passed, 0 failed, 0 skipped``
+(plain ``test`` skips the ``viewer`` check). On failure the exit status is
+1, the message usually names the fix, and the scratch directory is kept for
+inspection. When reporting a problem, please include this output.
 
-::
+The test script is ``test/run_tests.py``; after ``source setup.sh`` it can
+also be run directly (``python test/run_tests.py -v`` shows task output).
 
-    python -c "
-    import OSystem, OErr
-    err = OErr.OErr()
-    print('OErr OK')
-    OSystem.OSystem('test', 1, 1, 0, [''], 0, [''], False, False, err)
-    print('OSystem OK')
-    "
+----
 
-Expected output::
+Using Obit
+----------
 
-    OErr OK
-    OSystem OK
+**ObitTalk and Python 3.** ObitTalk, ObitTalk3 and the Obit Python modules
+all run on the pixi environment's Python 3 (3.8-3.11). Python 2 is not
+needed, and ``ObitTalk`` and ``ObitTalk3`` start the same interpreter.
+Older pipeline scripts written for Python 2 (for example ``print x``
+without parentheses) need converting. The environment includes ``2to3``::
 
-**3. Verify ObitTalk starts**
+    source setup.sh
+    2to3 -w my_pipeline.py      # converts in place, keeps my_pipeline.py.bak
 
-::
+**Tasks.** Tasks run from ObitTalk as ``$OBIT/bin/<Task>`` with their
+parameter definitions in ``$OBIT/TDF/``. ``setup.sh`` sets ``OBIT``.
 
-    ObitTalk
+**AIPS data.** Obit reads and writes AIPS data directly, and **AIPS does not
+need to be installed**: point Obit at an existing AIPS data directory
+(``DA01`` etc.). In ObitView, *File → Open AIPS*: set the AIPS user number,
+type the full directory path, press **Return** to list the catalog, select
+an image, then **Open**.
 
-This should drop you into an interactive Python session with the ObitTalk
-environment loaded. Type ``exit()`` to quit.
-
-**4. Verify ObitView launches** *(requires a running X11 display)*
-
-::
-
-    ObitView
-
-On macOS this requires XQuartz to be running. On a remote Linux system
-you need either a local X11 display or a VNC/remote desktop session.
-ObitView should open a blank image display window.
-
-You will likely see harmless warnings like::
+**ObitView.** On macOS, XQuartz must be running. ObitView listens for
+ObitTalk on port 8765. Warnings like this at start-up are harmless::
 
     Warning:
         Name: Options
         Class: XmCascadeButton
         Illegal mnemonic character;  Could not convert X KEYSYM to a keycode
 
-These are a known cosmetic issue with OpenMotif 2.3.x and modern X11
-keyboard configurations. The application functions correctly despite them.
+----
+
+Troubleshooting
+---------------
+
+**"tapi error: malformed file ... unknown architecture" or "C compiler
+cannot create executables" (macOS).** The compiler, linker and SDK are
+coming from different Apple installs (e.g. Xcode.app's linker with a newer
+Command Line Tools SDK). The build scripts always take all three from the
+install chosen by ``xcode-select``, and check this at the start of each
+step. If that check fails, pick one install::
+
+    xcode-select -p
+    xcrun --show-sdk-path
+    ls /Library/Developer/CommandLineTools/SDKs/
+    sudo xcode-select -s /Library/Developer/CommandLineTools   # or /Applications/Xcode.app
+
+Also check that ``SDKROOT`` is not set in your shell start-up files.
+
+**MacPorts or Homebrew on the PATH.** The build does not need them, and
+their compilers and libraries can be picked up by configure scripts. If a
+build step fails oddly, try it with a plain ``PATH``::
+
+    env PATH=/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.pixi/bin pixi run -e osx-arm build-all
+
+**Rebuilding after an update.** After ``git pull``, rebuild with
+``pixi run -e osx-arm build-all`` and run ``test``. If anything looks
+stale, run ``pixi run clean`` (or ``clean-all``) first.
+
+**Forcing a compiler or SDK.** ``OBIT_CC``, ``OBIT_CXX`` and
+``OBIT_SDKROOT`` override the automatic choice (see
+``build-scripts/toolchain.sh``). Normally they are not needed.
 
 ----
 
+How it works
+------------
 
+.. list-table::
+   :header-rows: 1
+   :widths: 22 78
 
-::
+   * - Script
+     - What it does
+   * - ``toolchain.sh``
+     - Sourced by every build script. Chooses one consistent C/C++
+       compiler, linker and SDK (on macOS via ``xcrun`` from the
+       ``xcode-select`` install; on Linux the conda-forge compilers),
+       then proves it can compile and link a C and a C++ program.
+   * - ``common-env.sh``
+     - Shared compiler/linker flags, library paths and configure options.
+   * - ``clone-repo.sh``
+     - Clones or updates Obit in ``src/Obit/``.
+   * - ``build-swig.sh``
+     - Builds SWIG 3.0.12, which Obit's interface files require.
+   * - ``build-xmlrpc.sh``
+     - Builds xmlrpc-c 1.06 from Obit's tarball with ``-fPIC``. Patches it
+       for modern compilers: C23 ``bool`` keywords, ``-std=gnu11``, and
+       ``long`` arguments to ``curl_easy_setopt()`` (on Apple arm64 the
+       old ``int`` arguments made every ObitTalk → ObitView call fail).
+   * - ``build-wvr.sh``
+     - Builds bnmin1 1.11 and libair 1.0.1 (the "almawvr" library) from
+       Obit's tarballs, with tests disabled so only Boost headers are
+       needed. Patches the 2010-era C++ for current GCC and clang/libc++.
+   * - ``build-motif.sh``
+     - Builds OpenMotif 2.3.8 against conda's X11 libraries (on macOS
+       using XQuartz headers).
+   * - ``build-obit.sh``
+     - Configures Obit (with WVR), builds the C library and Python
+       bindings, creates ``libObit.so`` (Obit plus xmlrpc-c objects,
+       needed for ``import _Obit``), then builds every task and reports
+       any that failed.
+   * - ``build-obitview.sh``
+     - Builds ObitView against the from-source Motif and Obit, and runs
+       ``patch-obitview-aipsbox.py`` to fix the *Open AIPS* dialog
+       (crash on reopening, placeholder text in the directory field).
+   * - ``build-obittalk.sh``
+     - Builds and installs ObitTalk into ``src/Obit/opt/``, fixing its
+       launcher scripts to use the pixi Python and a Python 3 issue in
+       ``ObitTalk.py``.
+   * - ``write-setup.sh``
+     - Writes ``setup.sh`` and ``setup.csh``.
 
-    pixi run clean      # remove build artefacts; keeps downloaded tarballs and source
-    pixi run clean-all  # remove everything including cloned source
+Dependencies:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 16 36 48
+
+   * - Library
+     - Source
+     - Notes
+   * - CFITSIO, FFTW 3, GSL, GLib, curl, zlib, PLplot
+     - conda-forge
+     -
+   * - Python
+     - conda-forge
+     - 3.8-3.11, to match Obit's SWIG bindings
+   * - Boost
+     - conda-forge ``boost-cpp``
+     - headers only, for the WVR libraries
+   * - SWIG
+     - built from source (3.0.12)
+     - Obit's bindings require SWIG 3.x
+   * - xmlrpc-c
+     - built from Obit's bundled source (1.06.18)
+     - patched for modern compilers
+   * - OpenMotif
+     - built from source (2.3.8)
+     - not on conda-forge for macOS
+   * - bnmin1, libair
+     - built from Obit's bundled sources
+     - ALMA WVR support for ``WVRCal``
+
+To see installed conda-forge versions use ``pixi list`` (e.g.
+``pixi list | grep -E "cfitsio|fftw|gsl|python"``). The Obit revision is
+in ``src/Obit/ObitSystem/Obit/src/ObitVersion.c``.
+
+Platform notes:
+
+- **macOS:** XQuartz supplies the X11 headers that conda-forge's xorg
+  packages omit; run-time linking uses conda's X11 libraries. Motif and
+  Obit are compiled with older C standards (``-std=gnu11``,
+  ``-std=gnu89``) because both codebases predate modern C rules.
+- **Linux:** OpenMotif is built from source too, for consistency, and
+  XQuartz is not needed. Everything is compiled with ``-fPIC``.
