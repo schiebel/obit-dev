@@ -135,6 +135,10 @@ upstream tasks first. For example, ``pixi run build-obitview`` also runs
      - —
      - Writes ``setup.sh`` / ``setup.csh`` (``OBIT``, ``PYTHONPATH``,
        ``PATH`` and library paths)
+   * - ``vendor-tarballs``
+     - —
+     - Copies the SWIG and OpenMotif downloads into ``vendor/`` and
+       writes ``vendor/SHA256SUMS`` (see `Vendored sources`_)
    * - ``test``
      - —
      - Smoke tests of the finished build (see `Testing the build`_)
@@ -342,6 +346,23 @@ Dependencies:
    * - bnmin1, libair
      - built from Obit's bundled sources
      - ALMA WVR support for ``WVRCal``
+
+Vendored sources
+~~~~~~~~~~~~~~~~
+
+SWIG and OpenMotif are the only sources downloaded from outside GitHub and
+conda-forge (from SourceForge). Copies are kept in ``vendor/`` so the build
+does not depend on SourceForge being reachable. ``build-scripts/get-tarball.sh``
+looks for each tarball in ``vendor/``, then in the ``tmp/`` download cache,
+and only then downloads it. Each copy is checked against
+``vendor/SHA256SUMS``, and the build stops if a checksum doesn't match.
+To refresh the copies after changing a version::
+
+    pixi run vendor-tarballs
+    git add vendor && git commit
+
+The xmlrpc-c, bnmin1 and libair tarballs come from Obit's own repository
+(``src/Obit/other/tarballs``).
 
 To see installed conda-forge versions use ``pixi list`` (e.g.
 ``pixi list | grep -E "cfitsio|fftw|gsl|python"``). The Obit revision is

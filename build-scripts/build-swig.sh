@@ -24,9 +24,9 @@ SWIG_MD5="82133dfa7bba75ff9ad98a7046be687c"
 
 BASE="$(pwd)"
 source "$(dirname "$0")/toolchain.sh"     # consistent CC/CXX/SDK (macOS: xcrun)
+source "$(dirname "$0")/get-tarball.sh"   # vendor/ -> tmp/ -> download
 BUILD_DIR="$BASE/tmp/swig-build"
 INSTALL_PREFIX="$BASE/tmp/swig-install"
-TARBALL_CACHE="$BASE/tmp/${SWIG_TARBALL}"
 
 # ---- preflight: pcre headers ------------------------------------------------
 # SWIG 3.x requires PCRE (not PCRE2).  conda-forge package is `pcre`.
@@ -37,27 +37,20 @@ if [ ! -f "${CONDA_PREFIX}/include/pcre.h" ]; then
 fi
 echo "[build-swig] Found PCRE headers at ${CONDA_PREFIX}/include ✓"
 
-# ---- download (skip if cached) ----------------------------------------------
-mkdir -p "$BASE/tmp"
-if [ ! -f "$TARBALL_CACHE" ]; then
-    echo "[build-swig] Downloading SWIG ${SWIG_VERSION} from SourceForge"
-    curl -fsSL -o "$TARBALL_CACHE" "$SWIG_URL"
-else
-    echo "[build-swig] Using cached tarball: $TARBALL_CACHE"
-fi
+# ---- obtain + verify tarball -----------------------------------------------
+get_tarball "$SWIG_TARBALL" "$SWIG_URL"
+TARBALL_CACHE="$TARBALL"
 
-# ---- verify MD5 -------------------------------------------------------------
-echo "[build-swig] Verifying MD5 checksum"
+# The upstream MD5 is checked too, so even a first download (before
+# vendor/SHA256SUMS exists) is verified.
 case "$(uname -s)" in
     Darwin) ACTUAL_MD5=$(md5 -q "$TARBALL_CACHE") ;;
-    Linux)  ACTUAL_MD5=$(md5sum "$TARBALL_CACHE" | awk '{print $1}') ;;
+    *)      ACTUAL_MD5=$(md5sum "$TARBALL_CACHE" | awk '{print $1}') ;;
 esac
 if [ "$ACTUAL_MD5" != "$SWIG_MD5" ]; then
-    echo "[build-swig] ERROR: MD5 mismatch!"
+    echo "[build-swig] ERROR: MD5 mismatch for $TARBALL_CACHE"
     echo "  Expected: $SWIG_MD5"
     echo "  Got:      $ACTUAL_MD5"
-    echo "  Deleting corrupt download: $TARBALL_CACHE"
-    rm -f "$TARBALL_CACHE"
     exit 1
 fi
 echo "[build-swig] MD5 OK ✓"

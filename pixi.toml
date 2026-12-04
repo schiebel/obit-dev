@@ -180,6 +180,10 @@ cmd = "rm -rf src/ tmp/"
 description = "Remove everything including cloned source"
 
 # -- Write runtime environment setup scripts ----------------------------------
+[tasks.vendor-tarballs]
+cmd = "bash build-scripts/vendor-tarballs.sh"
+description = "Copy downloaded SWIG/OpenMotif tarballs into vendor/ and write vendor/SHA256SUMS (then commit vendor/)"
+
 [tasks.write-setup]
 cmd = "bash build-scripts/write-setup.sh"
 description = "Write setup.sh / setup.csh for runtime env"

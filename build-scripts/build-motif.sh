@@ -20,7 +20,7 @@ MOTIF_URL="https://sourceforge.net/projects/motif/files/Motif%20${MOTIF_VERSION}
 BASE="$(pwd)"
 BUILD_DIR="$BASE/tmp/motif-build"
 INSTALL_PREFIX="$BASE/tmp/motif-install"
-TARBALL_CACHE="$BASE/tmp/${MOTIF_TARBALL}"
+source "$(dirname "$0")/get-tarball.sh"   # vendor/ -> tmp/ -> download
 
 # ---- preflight: verify conda X11 headers are present -----------------------
 # The xorg-libx11 conda-forge package installs Xlib.h at this path.
@@ -31,14 +31,9 @@ if [ ! -f "${CONDA_PREFIX}/include/X11/Xlib.h" ]; then
 fi
 echo "[build-motif] Found X11 headers at ${CONDA_PREFIX}/include/X11 ✓"
 
-# ---- download (skip if cached) ----------------------------------------------
-mkdir -p "$BASE/tmp"
-if [ ! -f "$TARBALL_CACHE" ]; then
-    echo "[build-motif] Downloading OpenMotif ${MOTIF_VERSION} from SourceForge"
-    curl -fsSL -o "$TARBALL_CACHE" "$MOTIF_URL"
-else
-    echo "[build-motif] Using cached tarball: $TARBALL_CACHE"
-fi
+# ---- obtain + verify tarball -----------------------------------------------
+get_tarball "$MOTIF_TARBALL" "$MOTIF_URL"
+TARBALL_CACHE="$TARBALL"
 
 # ---- extract ----------------------------------------------------------------
 echo "[build-motif] Extracting ${MOTIF_TARBALL} → $BUILD_DIR"
